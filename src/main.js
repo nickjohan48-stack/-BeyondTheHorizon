@@ -157,7 +157,7 @@ function createCloud(x, y, z, scale = 1) {
   cloud.position.set(x, y, z);
   cloud.scale.setScalar(scale);
   scene.add(cloud);
-  clouds.push({ object: cloud, startX: x, phase: clouds.length });
+  clouds.push({ object: cloud, startX: x, startY: y, phase: clouds.length });
 }
 
 createCloud(-5, 7, -4, 1.2);
@@ -387,15 +387,17 @@ const clock = new THREE.Clock();
 const baseCameraPosition = new THREE.Vector3(0, 5.5, 14);
 const lookTarget = new THREE.Vector3(0, 2.5, 0);
 
+let animationFrameId = 0;
+
 function animate() {
-  requestAnimationFrame(animate);
+  animationFrameId = requestAnimationFrame(animate);
 
   const delta = Math.min(clock.getDelta(), 0.05);
   const time = clock.elapsedTime;
 
-  clouds.forEach(({ object, startX, phase }) => {
-    object.position.x = startX + ((time * 0.45 + phase * 5) % 28) - 14;
-    object.position.y += Math.sin(time + phase) * delta * 0.025;
+  clouds.forEach(({ object, startX, startY, phase }) => {
+    object.position.x = startX + Math.sin(time * 0.18 + phase) * 0.45;
+    object.position.y = startY + Math.sin(time * 0.7 + phase) * 0.12;
   });
 
   mysticBird.position.y = 2.3 + Math.sin(time * 2.4) * 0.28;
@@ -432,6 +434,7 @@ animate();
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {
     window.removeEventListener("resize", handleResize);
+    cancelAnimationFrame(animationFrameId);
     clock.stop();
     renderer.dispose();
     renderer.domElement.remove();
