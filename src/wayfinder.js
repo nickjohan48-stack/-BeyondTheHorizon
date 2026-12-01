@@ -61,6 +61,7 @@ export function createWayfinder(THREERef = THREE) {
   const warm = standard("#e5bd7b");
   const ivory = standard("#eadfc9");
   const darkEye = new THREE.MeshPhysicalMaterial({ color: "#07131c", roughness: 0.12, clearcoat: 1 });
+  const eyeMeshes = [];
   const glint = new THREE.MeshBasicMaterial({ color: "#fff0c8" });
 
   // Torso: elongated breast-to-tail volume with a sculpted chest and back.
@@ -129,6 +130,7 @@ export function createWayfinder(THREERef = THREE) {
     eyeSocket.position.set(side * 0.34, 0.08, 0.37); head.add(eyeSocket);
     const eye = new THREE.Mesh(new THREE.SphereGeometry(0.105, 20, 16), darkEye);
     eye.scale.set(1, 1, 0.62); eye.position.set(side * 0.34, 0.08, 0.435); head.add(eye);
+    eyeMeshes.push(eye);
     const shine = new THREE.Mesh(new THREE.SphereGeometry(0.033, 10, 8), glint);
     shine.position.set(side * 0.34 - 0.025, 0.12, 0.49); head.add(shine);
     const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.22, 4, 8), warm);
@@ -248,20 +250,20 @@ export function createWayfinder(THREERef = THREE) {
     rig,
     wings,
     legs,
+    eyes: eyeMeshes,
+    lowerBeak,
     tail: tailFan,
     head,
     update(time) {
-      // This is a restrained character idle, not the final flight performance.
+      // Secondary life motion is subtle; the flight director overrides the main wing poses.
       const breathe = Math.sin(time * 2.1);
       rig.position.y = breathe * 0.035;
       rig.rotation.z = Math.sin(time * 0.72) * 0.025;
-      head.rotation.y = Math.sin(time * 0.55) * 0.06;
-      head.rotation.x = Math.sin(time * 0.9) * 0.025;
-      tailFan.rotation.x = Math.sin(time * 1.8) * 0.045;
+      tailFan.rotation.x = Math.sin(time * 1.8) * 0.035;
       wings.forEach(({ shoulder, upper, elbow, side }) => {
-        shoulder.rotation.z = side * (0.03 + Math.sin(time * 3.8) * 0.08);
-        upper.rotation.z = -0.04 + Math.sin(time * 3.8 - 0.45) * 0.09;
-        elbow.rotation.z = -0.04 + Math.sin(time * 3.8 - 0.8) * 0.055;
+        shoulder.rotation.z = side * (0.025 + Math.sin(time * 3.8) * 0.045);
+        upper.rotation.z = -0.025 + Math.sin(time * 3.8 - 0.45) * 0.055;
+        elbow.rotation.z = -0.02 + Math.sin(time * 3.8 - 0.8) * 0.035;
       });
     }
   };
