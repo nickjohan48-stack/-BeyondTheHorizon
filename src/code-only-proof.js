@@ -10,6 +10,8 @@ const motionButton = document.querySelector("#motion");
 const replayButton = document.querySelector("#replay");
 const shotLabel = document.querySelector("#shot-label");
 const storyLine = document.querySelector("#story-line");
+const filmTitle = document.querySelector(".film-title");
+const endCard = document.querySelector("#end-card");
 if (!mount) throw new Error("Scene mount not found");
 
 // Every visible object below is constructed from Three.js geometry and materials.
@@ -168,15 +170,20 @@ let elapsed = 0;
 const cameraTarget = new THREE.Vector3();
 const cameraPosition = new THREE.Vector3();
 motionButton.addEventListener("click",()=>{
+  if (elapsed >= 36) elapsed = 0;
   playing=!playing;
-  motionButton.textContent=playing?"Pause motion":"Resume motion";
+  motionButton.textContent=playing?"Pause motion":(elapsed >= 36?"Replay film":"Resume motion");
 });
-if (replayButton) replayButton.addEventListener("click",()=>{elapsed=0; playing=true; motionButton.textContent="Pause motion";});
+if (replayButton) replayButton.addEventListener("click",()=>{elapsed=0; playing=true; motionButton.textContent="Pause motion"; if(endCard) endCard.classList.remove("visible"); if(filmTitle) filmTitle.classList.remove("dismissed");});
 let raf = 0;
 function animate(){
   raf=requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),0.05);
-  if(playing) elapsed += dt;
+  if(playing) elapsed = Math.min(36, elapsed + dt);
+  if(elapsed >= 36 && playing) {
+    playing = false;
+    motionButton.textContent = "Replay film";
+  }
   const pose=sampleFlight(elapsed);
   const time=elapsed;
 
@@ -293,8 +300,10 @@ function animate(){
   const lensFov = THREE.MathUtils.lerp(shot.fov, nextShot.fov, blend);
   camera.fov = THREE.MathUtils.damp(camera.fov, lensFov, 2.2, dt);
   camera.updateProjectionMatrix();
-  camera.rotateZ(THREE.MathUtils.lerp(shot.roll, nextShot.roll, blend));
+  camera.rotation.z = THREE.MathUtils.lerp(shot.roll, nextShot.roll, blend);
   if(shotLabel) shotLabel.textContent=shot.name;
+  if(filmTitle) filmTitle.classList.toggle("dismissed", time > 4.2);
+  if(endCard) endCard.classList.toggle("visible", time >= 34.2);
   const cue = storyCues.find(item => time >= item.start && time < item.end);
   if(storyLine) {
     storyLine.textContent = cue ? cue.line : "";
