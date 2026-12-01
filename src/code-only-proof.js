@@ -3,6 +3,7 @@ import { createWayfinder } from "./wayfinder.js";
 import { sampleFlight } from "./flight-sequence.js";
 import { createPaperWorld } from "./paper-world.js";
 import { createHorizonBeacon } from "./horizon-beacon.js";
+import { createAtmosphere } from "./atmosphere.js";
 
 const mount = document.querySelector("#scene");
 const motionButton = document.querySelector("#motion");
@@ -61,6 +62,7 @@ ground.rotation.x = -Math.PI / 2; ground.position.y = -0.2; ground.receiveShadow
 // Expanded layered-paper environment: distant ridges, forest walls, cliffs and riverbank details.
 const paperWorld = createPaperWorld(THREE, scene);
 const horizonBeacon = createHorizonBeacon(THREE, scene);
+const atmosphere = createAtmosphere(THREE, scene);
 
 // Triangulated folded-paper mountain silhouettes with contrasting facets.
 function mountain(x, y, z, width, height, color, seed = 1) {
@@ -217,6 +219,7 @@ function animate(){
 
   paperWorld.update(time);
   horizonBeacon.update(time);
+  atmosphere.update(time);
   clouds.forEach(({g,x,y,phase})=>{
     g.position.x=x+Math.sin(time*.12+phase)*.65;
     g.position.y=y+Math.sin(time*.42+phase)*.12;
