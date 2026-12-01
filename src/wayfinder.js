@@ -138,6 +138,17 @@ export function createWayfinder(THREERef = THREE) {
     brow.rotation.z = side * -0.28; brow.rotation.x = 0.25; head.add(brow);
   }
 
+  // Small overlapping cheek plumage softens the head-to-neck transition.
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 4; i++) {
+      const cheekFeather = addFeather(head, 0.34 - i * 0.025, 0.13,
+        i % 2 ? "#3b7780" : "#2c6571",
+        [side * (0.29 + i * 0.018), -0.25 - i * 0.075, 0.22 - i * 0.045],
+        [0.08, 0, side * (0.42 + i * 0.06)], 0.035);
+      cheekFeather.castShadow = true;
+    }
+  }
+
   // Crown crest: three swept feathers, not a single cone.
   const crest = new THREE.Group(); crest.position.set(0, 0.36, -0.04); head.add(crest);
   for (let i = -1; i <= 1; i++) {
@@ -168,6 +179,11 @@ export function createWayfinder(THREERef = THREE) {
     f.rotation.y = spread * -0.16;
   }
   const tailFan = tail;
+  // Layered tail-root coverts hide the joint and make the fan read as folded plumage.
+  for (let i = -2; i <= 2; i++) {
+    addFeather(tail, 0.58, 0.2, i % 2 ? "#367681" : "#2b626f",
+      [i * 0.13, 0.13, 0.12], [0.05, 0, -i * 0.12], 0.045);
+  }
 
   // Wing rig: shoulder -> elbow -> individual primary and secondary feathers.
   const wings = [];
