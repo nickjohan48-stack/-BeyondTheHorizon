@@ -67,6 +67,23 @@ export function createAtmosphere(THREERef = THREE, scene) {
 
   // A small number of folded-card leaves gives the wind a visible direction.
   const leaves = [];
+
+  // Warm paper-sparks form a moving trail from the valley toward the beacon.
+  const guideCurve = new THREERef.CatmullRomCurve3([
+    new THREERef.Vector3(-7, 2.2, -4),
+    new THREERef.Vector3(-4.5, 4.1, -12),
+    new THREERef.Vector3(2.2, 5.8, -21),
+    new THREERef.Vector3(0, 8.1, -33)
+  ]);
+  const guideMotes = [];
+  for (let i = 0; i < 14; i++) {
+    const mote = new THREERef.Mesh(
+      new THREERef.OctahedronGeometry(0.055 + (i % 3) * 0.018, 0),
+      new THREERef.MeshBasicMaterial({ color: i % 3 === 0 ? "#fff0c5" : "#e8bd78", transparent: true, opacity: 0, depthWrite: false })
+    );
+    group.add(mote);
+    guideMotes.push({ mesh: mote, offset: i / 14, phase: i * 1.73 });
+  }
   const leafMaterial = new THREERef.MeshBasicMaterial({
     color: "#c99b68",
     side: THREERef.DoubleSide,
@@ -110,12 +127,27 @@ export function createAtmosphere(THREERef = THREE, scene) {
 
       leaves.forEach(({ mesh, startX, startY, startZ, phase, drift }) => {
         const travel = (time * drift + phase) % 19;
-        mesh.position.x = startX + travel * 0.52 + Math.sin(time * 0.7 + phase) * 0.45;
+        const turnTowardBeacon = THREERef.MathUtils.smoothstep(time, 21, 29);
+        mesh.position.x = startX + travel * (0.52 - turnTowardBeacon * 0.2) + Math.sin(time * 0.7 + phase) * 0.45;
         mesh.position.y = startY + Math.sin(time * 1.1 + phase) * 0.55 - travel * 0.12;
-        mesh.position.z = startZ - travel * 0.22;
-        mesh.rotation.x += 0.002;
-        mesh.rotation.y += 0.006;
+        mesh.position.z = startZ - travel * (0.22 + turnTowardBeacon * 0.12);
+        mesh.rotation.x = phase * 0.2 + Math.sin(time * 0.55 + phase) * 0.08;
+        mesh.rotation.y = phase + time * 0.32;
         mesh.rotation.z = Math.sin(time * 0.8 + phase) * 0.45;
+      });
+
+      const guideReveal = THREERef.MathUtils.smoothstep(time, 20.5, 24.5);
+      guideMotes.forEach(({ mesh, offset, phase }) => {
+        const progress = THREERef.MathUtils.clamp((time - 20.5) / 11 + offset * 0.3, 0, 1);
+        const point = guideCurve.getPointAt(progress);
+        const shimmer = 0.55 + 0.45 * Math.sin(time * 2.4 + phase);
+        mesh.position.set(
+          point.x + Math.sin(time * 0.8 + phase) * 0.22,
+          point.y + Math.sin(time * 1.5 + phase) * 0.28,
+          point.z
+        );
+        mesh.material.opacity = guideReveal * (0.32 + shimmer * 0.48);
+        mesh.scale.setScalar(0.7 + shimmer * 0.55);
       });
     }
   };
