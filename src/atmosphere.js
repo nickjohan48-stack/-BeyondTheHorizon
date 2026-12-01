@@ -92,8 +92,10 @@ export function createAtmosphere(THREERef = THREE, scene) {
 
   return {
     update(time) {
+      const beaconReveal = THREERef.MathUtils.smoothstep(time, 21, 29);
       shafts.forEach((shaft, i) => {
-        shaft.material.opacity = 0.018 + 0.018 * (0.5 + 0.5 * Math.sin(time * 0.32 + i));
+        const shimmer = 0.5 + 0.5 * Math.sin(time * 0.32 + i);
+        shaft.material.opacity = 0.012 + beaconReveal * (0.012 + 0.022 * shimmer);
         shaft.rotation.z = (i - 2.5) * 0.035 + Math.sin(time * 0.12 + i) * 0.008;
       });
 
