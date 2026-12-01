@@ -229,7 +229,7 @@ function animate(){
     { start:12,   end:15,   name:"WIDE AERIAL", position:[0,9,11], target:[0,0,-5] },
     { start:15,   end:22,   name:"GLIDE CLOSE-UP", position:[4.6,1.7,7.2], target:[0,0,-3.2] }
   ];
-  const shotIndex=Math.max(0,cameraShots.findIndex((shot,i)=>time>=shot.start && (time<shot.end || i===cameraShots.length-1)));
+  const shotIndex=Math.max(0,cameraShots.findIndex((shot,i)=>time>=shot.start && (time<shot.end+0.45 || i===cameraShots.length-1)));
   const shot=cameraShots[shotIndex];
   const nextShot=cameraShots[Math.min(shotIndex+1,cameraShots.length-1)];
   const blend=smoothstep(time,shot.end-0.45,shot.end+0.45);
