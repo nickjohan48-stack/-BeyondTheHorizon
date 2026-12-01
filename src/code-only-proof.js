@@ -367,7 +367,11 @@ function animate(){
     : Math.pow(Math.max(0,strokePhase),1.45);
   const recovery=1-powerStroke;
   const flap=pose.flap;
-  const wingEffort=flap*(0.82+0.18*Math.sin(time*0.7+0.4));
+  // Emotional performance beats: hesitation, recognition, wonder, then resolve.
+  const remembering = smoothstep(time, 17.7, 18.35) * (1 - smoothstep(time, 19.35, 20.15));
+  const wonder = smoothstep(time, 22.1, 23.1) * (1 - smoothstep(time, 25.1, 26.2));
+  const resolve = smoothstep(time, 31.8, 33.4);
+  const wingEffort=flap*(0.82+0.18*Math.sin(time*0.7+0.4))*(1 - wonder*0.22);
   if (filmAudio && soundEnabled) {
     filmAudio.setWingMotion(playing ? flap * (0.25 + 0.75 * powerStroke) : 0);
     if (time >= 26 && !beaconChimePlayed) {
@@ -416,10 +420,12 @@ function animate(){
   wayfinder.tail.rotation.y=pose.bank*0.12;
   wayfinder.tail.rotation.z=-pose.bank*0.22;
   // Head leads the turn, then settles; tiny pitch changes keep the gaze alive.
-  const gazeAnticipation = THREE.MathUtils.damp(wayfinder.head.rotation.y, pose.look, 5.5, dt);
+  const beaconGaze = wonder * 0.24 + resolve * 0.12;
+  const gazeTarget = pose.look - remembering * 0.18 + beaconGaze;
+  const gazeAnticipation = THREE.MathUtils.damp(wayfinder.head.rotation.y, gazeTarget, 5.5, dt);
   wayfinder.head.rotation.y=gazeAnticipation;
-  wayfinder.head.rotation.x=pose.pitch*0.24 + Math.sin(time*1.25)*0.018 - powerStroke*0.018*flap;
-  wayfinder.head.rotation.z=-pose.bank*0.12 + Math.sin(time*0.8)*0.012;
+  wayfinder.head.rotation.x=pose.pitch*0.24 + Math.sin(time*1.25)*0.018 - powerStroke*0.018*flap - wonder*0.075 - resolve*0.035;
+  wayfinder.head.rotation.z=-pose.bank*0.12 + Math.sin(time*0.8)*0.012 + remembering*0.035;
 
   // Two natural blinks in the loop, with a soft close-and-open envelope.
   const blinkPulse = (center, width) => {
@@ -434,7 +440,9 @@ function animate(){
   );
   wayfinder.eyes.forEach(eye => { eye.scale.y = 1 - blink*0.88; });
   const beakBreath = Math.max(0, Math.sin(time*1.6+0.5))*0.018;
-  wayfinder.lowerBeak.rotation.x = -Math.PI/2 - beakBreath;
+  // A brief silent call back toward home gives the remembered glance a visible response.
+  const call = smoothstep(time, 18.35, 18.52) * (1 - smoothstep(time, 19.05, 19.28));
+  wayfinder.lowerBeak.rotation.x = -Math.PI/2 - beakBreath - call*0.16;
 
   // Dawn warmth slowly gives way to a clearer, brighter horizon as the beacon awakens.
   const dawnLightPulse = 0.5 + 0.5 * Math.sin(time * 0.16);
@@ -474,11 +482,11 @@ function animate(){
     { start:0, end:5, line:"Somewhere between the silence and the sky, a journey begins." },
     { start:5, end:12, line:"A small spirit follows a light it cannot yet understand." },
     { start:12, end:18, line:"The wind carries it farther than fear ever could." },
-    { start:18, end:22, line:"For a moment, it remembers where it came from." },
-    { start:22, end:26, line:"Then, beyond the ridge, a promise answers." },
-    { start:26, end:30, line:"The ancient beacon wakes." },
-    { start:30, end:33, line:"One final circle. One breath before the unknown." },
-    { start:33, end:36.1, line:"The horizon was never the end." }
+    { start:18, end:22, line:"For a moment, the little spirit looks back." },
+    { start:22, end:26, line:"A distant light answers its silent call." },
+    { start:26, end:30, line:"The old beacon remembers its name." },
+    { start:30, end:33, line:"It circles once — not to return, but to choose." },
+    { start:33, end:36.1, line:"And then, it flies beyond." }
   ];
   const shotIndex=Math.max(0,cameraShots.findIndex((shot,i)=>time>=shot.start && (time<shot.end+0.45 || i===cameraShots.length-1)));
   const shot=cameraShots[shotIndex];
