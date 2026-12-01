@@ -9,7 +9,7 @@ const beats = [
   { t: 15, x: 2.5, y: 7.3, z: -13,  pitch: -0.04,bank: 0.04,  heading: 0.04,  flap: 0.04, look: 0,    shot: "THE GLIDE" },
   { t: 18, x: 0.5, y: 7.0, z: -15,  pitch: -0.02,bank: -0.03, heading: -0.02, flap: 0.03, look: -0.55,shot: "A CALL BEHIND" },
   { t: 20, x: 0,   y: 7.2, z: -17,  pitch: 0.02, bank: 0,     heading: 0,     flap: 0.35, look: 0.25, shot: "THE WAYFINDER" },
-  { t: 22, x: 0,   y: 7.2, z: -34,  pitch: 0.02, bank: 0,     heading: 0,     flap: 0.35, look: 0.25, shot: "THE WAYFINDER" }
+  { t: 22, x: 0,   y: 7.2, z: -17,  pitch: 0.02, bank: 0,     heading: 0,     flap: 0.35, look: 0.25, shot: "THE WAYFINDER" }
 ];
 
 const smooth = (v) => {
@@ -21,7 +21,7 @@ const mix = (a, b, t) => a + (b - a) * t;
 export const FLIGHT_DURATION = 22;
 
 export function sampleFlight(elapsed) {
-  const time = ((elapsed % FLIGHT_DURATION) + FLIGHT_DURATION) % FLIGHT_DURATION;
+  const time = Math.max(0, Math.min(FLIGHT_DURATION, elapsed));
   let index = 0;
   while (index < beats.length - 2 && time > beats[index + 1].t) index++;
   const a = beats[index], b = beats[index + 1];
