@@ -4,11 +4,11 @@ const beats = [
   { t: 0,  x: 0,   y: 3.8, z: 5.5,  pitch: 0.08, bank: 0,     heading: 0,     flap: 0.15, look: 0,    shot: "THE AWAKENING" },
   { t: 2,  x: 0,   y: 4.4, z: 3.5,  pitch: 0.18, bank: 0,     heading: 0,     flap: 0.95, look: 0,    shot: "TAKE-OFF" },
   { t: 5,  x: -1,  y: 6.2, z: -2,   pitch: 0.04, bank: -0.08, heading: -0.08, flap: 1.0, look: 0,    shot: "POWERED FLIGHT" },
-  { t: 9,  x: -3,  y: 7.1, z: -9,   pitch: -0.02,bank: -0.34, heading: -0.18, flap: 0.88, look: 0,    shot: "BANKING LEFT" },
-  { t: 12, x: 1.5, y: 7.7, z: -15,  pitch: 0.02, bank: 0.28,  heading: 0.2,   flap: 0.8, look: 0,    shot: "TURN INTO THE LIGHT" },
-  { t: 15, x: 2.5, y: 7.3, z: -22,  pitch: -0.04,bank: 0.04,  heading: 0.04,  flap: 0.04, look: 0,    shot: "THE GLIDE" },
-  { t: 18, x: 0.5, y: 7.0, z: -29,  pitch: -0.02,bank: -0.03, heading: -0.02, flap: 0.03, look: -0.55,shot: "A CALL BEHIND" },
-  { t: 20, x: 0,   y: 7.2, z: -34,  pitch: 0.02, bank: 0,     heading: 0,     flap: 0.35, look: 0.25, shot: "THE WAYFINDER" },
+  { t: 9,  x: -3,  y: 7.1, z: -7,   pitch: -0.02,bank: -0.34, heading: -0.18, flap: 0.88, look: 0,    shot: "BANKING LEFT" },
+  { t: 12, x: 1.5, y: 7.7, z: -10,  pitch: 0.02, bank: 0.28,  heading: 0.2,   flap: 0.8, look: 0,    shot: "TURN INTO THE LIGHT" },
+  { t: 15, x: 2.5, y: 7.3, z: -13,  pitch: -0.04,bank: 0.04,  heading: 0.04,  flap: 0.04, look: 0,    shot: "THE GLIDE" },
+  { t: 18, x: 0.5, y: 7.0, z: -15,  pitch: -0.02,bank: -0.03, heading: -0.02, flap: 0.03, look: -0.55,shot: "A CALL BEHIND" },
+  { t: 20, x: 0,   y: 7.2, z: -17,  pitch: 0.02, bank: 0,     heading: 0,     flap: 0.35, look: 0.25, shot: "THE WAYFINDER" },
   { t: 22, x: 0,   y: 7.2, z: -34,  pitch: 0.02, bank: 0,     heading: 0,     flap: 0.35, look: 0.25, shot: "THE WAYFINDER" }
 ];
 
