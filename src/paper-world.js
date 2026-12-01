@@ -130,11 +130,20 @@ export function createPaperWorld(THREE,scene){
   bridge.position.set(2,.05,-9); bridge.rotation.y=-.16; scene.add(bridge); groups.push(bridge);
   return {
     update(time){
+      // The forest answers the take-off with a brief gust, then settles into the glide.
+      // Near the beacon, the wind turns down the valley toward the horizon.
+      const launchGust=THREE.MathUtils.smoothstep(time,1.1,2.8)*(1-THREE.MathUtils.smoothstep(time,5.2,7.4));
+      const beaconWind=THREE.MathUtils.smoothstep(time,22,29);
       treeGroups.forEach(({group,phase,amount})=>{
-        group.rotation.z=Math.sin(time*.55+phase)*amount;
+        const sway=Math.sin(time*.55+phase)*amount;
+        const gust=Math.sin(time*2.8+phase)*launchGust*.018;
+        const guidingLean=beaconWind*.012;
+        group.rotation.z=sway+gust+guidingLean;
       });
       reedGroups.forEach(({group,phase,side})=>{
-        group.rotation.z=side*(0.018+Math.sin(time*1.15+phase)*0.022);
+        const breeze=Math.sin(time*1.15+phase)*.022;
+        const gust=Math.sin(time*2.4+phase)*launchGust*.035;
+        group.rotation.z=side*(.018+breeze+gust+beaconWind*.028);
       });
     }
   };
