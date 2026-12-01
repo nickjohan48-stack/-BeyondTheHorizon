@@ -103,15 +103,47 @@ mountain(13, 0, -26, 18, 10, "#89a9a9", 3);
 mountain(-21, 0, -19, 13, 7, "#a2b9a5", 2);
 mountain(20, 0, -18, 14, 8, "#a9bea7", 1);
 
-// A winding river made from a hand-shaped curve and a flattened tube.
+// A winding river built as layered paper ribbons rather than a rounded tube.
 const riverCurve = new THREE.CatmullRomCurve3([
   new THREE.Vector3(-19, 0.035, 8), new THREE.Vector3(-12, 0.035, 5),
   new THREE.Vector3(-7, 0.035, 7), new THREE.Vector3(-1, 0.035, 3),
   new THREE.Vector3(6, 0.035, 4), new THREE.Vector3(12, 0.035, -1),
   new THREE.Vector3(20, 0.035, -2)
 ]);
-const river = new THREE.Mesh(new THREE.TubeGeometry(riverCurve, 100, 1.05, 10, false), mat("#73aeb9"));
-river.scale.y = 0.08; river.receiveShadow = true; scene.add(river);
+function paperRibbon(curve, width, color, yOffset = 0) {
+  const segments = 120;
+  const positions = [];
+  const indices = [];
+  for (let i = 0; i <= segments; i++) {
+    const t = i / segments;
+    const point = curve.getPointAt(t);
+    const tangent = curve.getTangentAt(t);
+    const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
+    const taper = 0.72 + 0.28 * Math.sin(Math.PI * t);
+    const half = width * taper * 0.5;
+    positions.push(
+      point.x + normal.x * half, yOffset, point.z + normal.z * half,
+      point.x - normal.x * half, yOffset, point.z - normal.z * half
+    );
+    if (i < segments) {
+      const a = i * 2;
+      indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
+    color, roughness: 1, flatShading: true, side: THREE.DoubleSide
+  }));
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+  return mesh;
+}
+paperRibbon(riverCurve, 3.05, "#8eaa91", 0.012); // raised moss-paper riverbanks
+paperRibbon(riverCurve, 2.35, "#5f9eaa", 0.027); // blue-green water
+paperRibbon(riverCurve, 0.22, "#b5d0c5", 0.041); // narrow folded highlight
 
 // Paper trees: stacked polygonal layers, individually placed and shaded.
 const treeGroups = [];
@@ -333,8 +365,8 @@ function animate(){
     ? 1-Math.pow(1-strokePhase,2.35)
     : Math.pow(Math.max(0,strokePhase),1.45);
   const recovery=1-powerStroke;
-  const wingEffort=flap*(0.82+0.18*Math.sin(time*0.7+0.4));
   const flap=pose.flap;
+  const wingEffort=flap*(0.82+0.18*Math.sin(time*0.7+0.4));
   if (filmAudio && soundEnabled) {
     filmAudio.setWingMotion(playing ? flap * (0.25 + 0.75 * powerStroke) : 0);
     if (time >= 26 && !beaconChimePlayed) {
