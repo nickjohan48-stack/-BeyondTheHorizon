@@ -157,10 +157,12 @@ scene.add(bird);
 
 // A few glowing drifting motes to make the spirit feel alive.
 const motes=[];
+let moteSeed = 731;
+const seededRandom = () => { moteSeed = (moteSeed * 16807) % 2147483647; return (moteSeed - 1) / 2147483646; };
 for(let i=0;i<34;i++){
   const m=new THREE.Mesh(new THREE.IcosahedronGeometry(.035+(i%3)*.012,1),new THREE.MeshBasicMaterial({color:i%3===0?"#ffe2a4":"#d7e8d8"}));
-  m.position.set((Math.random()-.5)*16,2+Math.random()*7,-1-Math.random()*13); scene.add(m);
-  motes.push({m,baseY:m.position.y,phase:Math.random()*6.28,speed:.25+Math.random()*.35});
+  m.position.set((seededRandom()-.5)*16,2+seededRandom()*7,-1-seededRandom()*13); scene.add(m);
+  motes.push({m,baseY:m.position.y,phase:seededRandom()*6.28,speed:.25+seededRandom()*.35});
 }
 
 // Procedural film soundscape. Audio is created only after the viewer presses Enable sound,
@@ -327,7 +329,8 @@ function animate(){
   }
   const crouch=1-smoothstep(time,0.55,1.15);
   const airborne=smoothstep(time,1.0,2.65);
-  wayfinder.rig.position.y += -0.13*crouch + 0.025*Math.sin(time*12)*airborne;
+  // Absolute pose prevents frame-by-frame accumulation while keeping the breathing offset.
+  wayfinder.rig.position.y = Math.sin(time*2.1)*0.035 - 0.13*crouch + 0.025*Math.sin(time*12)*airborne;
   wayfinder.rig.rotation.x = 0.13*crouch - 0.035*airborne;
   wayfinder.wings.forEach(({shoulder,upper,elbow,side,primaries})=>{
     const down=powerStroke;
