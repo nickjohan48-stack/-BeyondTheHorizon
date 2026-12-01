@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { createWayfinder } from "./wayfinder.js";
 import { sampleFlight } from "./flight-sequence.js";
+import { createPaperWorld } from "./paper-world.js";
 
 const mount = document.querySelector("#scene");
 const motionButton = document.querySelector("#motion");
@@ -54,7 +55,7 @@ halo.position.copy(sun.position); halo.position.z -= 0.05; scene.add(halo);
 
 // Ground plane.
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), mat("#9eaf87"));
-ground.rotation.x = -Math.PI / 2; ground.position.y = -0.2; ground.receiveShadow = true; scene.add(ground);
+ground.rotation.x = -Math.PI / 2; ground.position.y = -0.2; ground.receiveShadow = true; scene.add(ground);\n\n// Expanded layered-paper environment: distant ridges, forest walls, cliffs and riverbank details.\nconst paperWorld = createPaperWorld(THREE, scene);
 
 // Triangulated folded-paper mountain silhouettes with contrasting facets.
 function mountain(x, y, z, width, height, color, seed = 1) {
@@ -209,7 +210,7 @@ function animate(){
   wayfinder.tail.rotation.z=-pose.bank*0.22;
   wayfinder.head.rotation.y=pose.look;
 
-  clouds.forEach(({g,x,y,phase})=>{
+  paperWorld.update(time);\n  clouds.forEach(({g,x,y,phase})=>{
     g.position.x=x+Math.sin(time*.12+phase)*.65;
     g.position.y=y+Math.sin(time*.42+phase)*.12;
   });
