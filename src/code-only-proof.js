@@ -1,8 +1,11 @@
 import * as THREE from "three";
 import { createWayfinder } from "./wayfinder.js";
+import { sampleFlight } from "./flight-sequence.js";
 
 const mount = document.querySelector("#scene");
 const motionButton = document.querySelector("#motion");
+const replayButton = document.querySelector("#replay");
+const shotLabel = document.querySelector("#shot-label");
 if (!mount) throw new Error("Scene mount not found");
 
 // Every visible object below is constructed from Three.js geometry and materials.
@@ -148,29 +151,61 @@ for(let i=0;i<34;i++){
   motes.push({m,baseY:m.position.y,phase:Math.random()*6.28,speed:.25+Math.random()*.35});
 }
 
-// Camera choreography: a slow, cinematic orbit and gradual push toward the bird.
+// A choreographed 22-second flight: take-off, powered flight, bank, glide and look-back.
 const clock = new THREE.Clock();
 let playing = true;
-motionButton.addEventListener("click",()=>{playing=!playing; motionButton.textContent=playing?"Pause motion":"Resume motion";});
+let elapsed = 0;
+const cameraTarget = new THREE.Vector3();
+const cameraPosition = new THREE.Vector3();
+motionButton.addEventListener("click",()=>{
+  playing=!playing;
+  motionButton.textContent=playing?"Pause motion":"Resume motion";
+});
+if (replayButton) replayButton.addEventListener("click",()=>{elapsed=0; playing=true; motionButton.textContent="Pause motion";});
 let raf = 0;
 function animate(){
   raf=requestAnimationFrame(animate);
-  const t=clock.getElapsedTime();
-  const time=playing?t:clock.getElapsedTime();
-  if(playing){
-    bird.position.y=5.2+Math.sin(time*1.8)*.22;
-    bird.rotation.z=Math.sin(time*1.8)*.045;
-    bird.rotation.y=Math.sin(time*.55)*.16;
-    wayfinder.update(time);
-    clouds.forEach(({g,x,y,phase})=>{g.position.x=x+Math.sin(time*.12+phase)*.65;g.position.y=y+Math.sin(time*.42+phase)*.12;});
-    treeGroups.forEach((g,i)=>{g.rotation.z=Math.sin(time*.8+i)*.012;});
-    motes.forEach(({m,baseY,phase,speed})=>{m.position.y=baseY+Math.sin(time*speed+phase)*.35;m.position.x+=Math.sin(time*.2+phase)*.0008;});
-  }
-  const drift=playing?time:0;
-  camera.position.x=Math.sin(drift*.11)*1.4;
-  camera.position.y=8.1+Math.sin(drift*.35)*.12;
-  camera.position.z=25-drift*.025;
-  camera.lookAt(0,4.3,-2.5);
+  const dt=Math.min(clock.getDelta(),0.05);
+  if(playing) elapsed += dt;
+  const pose=sampleFlight(elapsed);
+  const time=elapsed;
+
+  bird.position.set(pose.x,pose.y,pose.z);
+  bird.rotation.set(pose.pitch,Math.PI+pose.heading,pose.bank);
+  wayfinder.update(time);
+
+  // Two-stage wing rig: shoulder drives the power stroke, elbow follows with a delay.
+  const flapPhase=time*8.2;
+  const stroke=Math.sin(flapPhase);
+  const flap=pose.flap;
+  wayfinder.wings.forEach(({shoulder,upper,elbow,side,primaries})=>{
+    shoulder.rotation.z=side*(0.02+stroke*0.72*flap);
+    upper.rotation.z=-0.08-stroke*0.34*flap;
+    elbow.rotation.z=-0.04-Math.sin(flapPhase-0.52)*0.22*flap;
+    primaries.forEach((feather,i)=>{
+      feather.rotation.z=-0.18-(i/9)*0.13-Math.sin(flapPhase-0.75)*0.075*flap;
+    });
+  });
+  // During the glide the wings settle into a broad, stable plane and the tail trims pitch.
+  wayfinder.tail.rotation.x=0.04+Math.sin(time*1.4)*0.025;
+  wayfinder.head.rotation.y=pose.look;
+
+  clouds.forEach(({g,x,y,phase})=>{
+    g.position.x=x+Math.sin(time*.12+phase)*.65;
+    g.position.y=y+Math.sin(time*.42+phase)*.12;
+  });
+  treeGroups.forEach((g,i)=>{g.rotation.z=Math.sin(time*.8+i)*.012;});
+  motes.forEach(({m,baseY,phase,speed})=>{
+    m.position.y=baseY+Math.sin(time*speed+phase)*.35;
+    m.position.x+=Math.sin(time*.2+phase)*.0008;
+  });
+
+  // Camera follows from behind, eases into turns, and looks ahead along the flight path.
+  cameraPosition.set(pose.x,pose.y+3.0,pose.z+10.5);
+  camera.position.lerp(cameraPosition,1-Math.exp(-dt*2.2));
+  cameraTarget.set(pose.x*0.72,pose.y+0.15,pose.z-7.5);
+  camera.lookAt(cameraTarget);
+  if(shotLabel) shotLabel.textContent=pose.shot;
   renderer.render(scene,camera);
 }
 animate();
