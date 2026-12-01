@@ -326,7 +326,7 @@ const smoothstep=(value,a,b)=>{const x=Math.max(0,Math.min(1,(value-a)/(b-a)));r
 let playing = true;
 let elapsed = 0;
 const cameraTarget = new THREE.Vector3();
-const cameraAim = new THREE.Vector3();
+const cameraAim = new THREE.Vector3(0, 4, -3);
 const cameraPosition = new THREE.Vector3();
 motionButton.addEventListener("click",()=>{
   if (elapsed >= 36) {
@@ -505,7 +505,6 @@ function animate(){
     pose.z+activeTarget.z+framing[2]
   );
   // Ease the point of attention independently from the camera body to avoid mechanical pans.
-  if (time === 0 && cameraAim.lengthSq() === 0) cameraAim.copy(cameraTarget);
   cameraAim.lerp(cameraTarget, 1-Math.exp(-dt*3.1));
   camera.position.lerp(cameraPosition,1-Math.exp(-dt*2.35));
   camera.lookAt(cameraAim);
