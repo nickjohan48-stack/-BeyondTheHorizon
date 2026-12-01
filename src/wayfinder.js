@@ -202,11 +202,13 @@ export function createWayfinder(THREERef = THREE) {
     upperMass.position.set(0.42, 0.02, -0.02); upper.add(upperMass);
 
     // Secondary feathers form a continuous layered trailing edge.
+    const secondaries = [];
     for (let i = 0; i < 9; i++) {
       const x = 0.34 + i * 0.16;
       const f = addFeather(upper, 0.92 - i * 0.035, 0.29, teal[(i + 1) % teal.length],
         [x, -0.08, -0.12 - i * 0.025], [0, 0, -0.14], 0.07);
       f.rotation.y = -0.08;
+      secondaries.push(f);
     }
 
     const elbow = new THREE.Group();
@@ -238,7 +240,7 @@ export function createWayfinder(THREERef = THREE) {
     // Fine gold shoulder marking, a signature visual motif.
     const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.37, 0.035, 6, 24, Math.PI * 0.92), warm);
     stripe.rotation.y = Math.PI / 2; stripe.position.set(0.18, 0.12, 0.2); upper.add(stripe);
-    wings.push({ shoulder, upper, elbow, side, primaries });
+    wings.push({ shoulder, upper, elbow, side, primaries, secondaries });
   }
 
   // Leg feathers and tucked feet add believable silhouette below the belly.
