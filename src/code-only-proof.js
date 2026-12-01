@@ -350,7 +350,7 @@ function animate(){
   wayfinder.rig.position.y += flightBob;
   wayfinder.rig.rotation.x = 0.13*crouch - 0.035*airborne + 0.025*powerStroke*flap;
   wayfinder.rig.rotation.z = -pose.bank*0.075 + Math.sin(time*2.05)*0.012*airborne;
-  wayfinder.wings.forEach(({shoulder,upper,elbow,side,primaries})=>{
+  wayfinder.wings.forEach(({shoulder,upper,elbow,side,primaries,secondaries})=>{
     const down=powerStroke;
     const tipFan = smoothstep(flap, 0.35, 0.95);
     // Shoulder leads the stroke; elbow and primaries lag slightly behind it.
