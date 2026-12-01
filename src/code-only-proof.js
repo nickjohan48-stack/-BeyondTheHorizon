@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { createWayfinder } from "./wayfinder.js";
 import { sampleFlight } from "./flight-sequence.js";
 import { createPaperWorld } from "./paper-world.js";
+import { createHorizonBeacon } from "./horizon-beacon.js";
 
 const mount = document.querySelector("#scene");
 const motionButton = document.querySelector("#motion");
@@ -59,6 +60,7 @@ ground.rotation.x = -Math.PI / 2; ground.position.y = -0.2; ground.receiveShadow
 
 // Expanded layered-paper environment: distant ridges, forest walls, cliffs and riverbank details.
 const paperWorld = createPaperWorld(THREE, scene);
+const horizonBeacon = createHorizonBeacon(THREE, scene);
 
 // Triangulated folded-paper mountain silhouettes with contrasting facets.
 function mountain(x, y, z, width, height, color, seed = 1) {
@@ -214,6 +216,7 @@ function animate(){
   wayfinder.head.rotation.y=pose.look;
 
   paperWorld.update(time);
+  horizonBeacon.update(time);
   clouds.forEach(({g,x,y,phase})=>{
     g.position.x=x+Math.sin(time*.12+phase)*.65;
     g.position.y=y+Math.sin(time*.42+phase)*.12;
@@ -232,7 +235,11 @@ function animate(){
     { start:5,    end:9,    name:"SIDE TRACKING", position:[-9,1.4,0.8], target:[0,0,-4] },
     { start:9,    end:12,   name:"THREE-QUARTER TURN", position:[5,2.4,7], target:[0,0,-3] },
     { start:12,   end:15,   name:"WIDE AERIAL", position:[0,9,11], target:[0,0,-5] },
-    { start:15,   end:22,   name:"GLIDE CLOSE-UP", position:[4.6,1.7,7.2], target:[0,0,-3.2] }
+    { start:15,   end:22,   name:"GLIDE CLOSE-UP", position:[4.6,1.7,7.2], target:[0,0,-3.2] },
+    { start:22,   end:26,   name:"A LIGHT BEYOND THE RIDGE", position:[0,5.5,15], target:[0,1,-13] },
+    { start:26,   end:30,   name:"THE BEACON REVEALED", position:[-7,2.5,8], target:[0,1,-22] },
+    { start:30,   end:33,   name:"CIRCLING THE LIGHT", position:[7,2.8,7], target:[0,0,-3] },
+    { start:33,   end:36,   name:"BEYOND THE HORIZON", position:[0,4.2,11], target:[0,0,-8] }
   ];
   const shotIndex=Math.max(0,cameraShots.findIndex((shot,i)=>time>=shot.start && (time<shot.end+0.45 || i===cameraShots.length-1)));
   const shot=cameraShots[shotIndex];
