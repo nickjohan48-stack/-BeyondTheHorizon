@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createWayfinder } from "./wayfinder.js";
 
 const mount = document.querySelector("#scene");
 const motionButton = document.querySelector("#motion");
@@ -131,52 +132,13 @@ function cloud(x,y,z,s=1){
 }
 cloud(-12,10,-12,1.2); cloud(1,12,-17,.85); cloud(14,9,-10,1.05); cloud(22,12,-22,.8);
 
-// The Wayfinder spirit bird — custom procedural geometry, not an imported model.
-const bird = new THREE.Group();
-const midnight = mat("#18394a");
-const teal = mat("#276c76");
-const tealLight = mat("#4b9292");
-const gold = mat("#e6bd78");
-const cream = mat("#f1e5c9");
-const body = new THREE.Mesh(new THREE.IcosahedronGeometry(0.78, 2), midnight);
-body.scale.set(1.05,.86,1.55); body.castShadow=true; bird.add(body);
-const breast = new THREE.Mesh(new THREE.SphereGeometry(.58,10,8), cream);
-breast.scale.set(.78,.75,.85); breast.position.set(0,-.2,.52); bird.add(breast);
-const neck = new THREE.Mesh(new THREE.CylinderGeometry(.28,.43,.92,7), midnight);
-neck.position.set(0,.55,.52); neck.rotation.x=-.28; bird.add(neck);
-const head = new THREE.Mesh(new THREE.IcosahedronGeometry(.48,2), midnight);
-head.position.set(0,1.02,.83); head.castShadow=true; bird.add(head);
-const crown = new THREE.Mesh(new THREE.ConeGeometry(.28,.72,5), gold);
-crown.position.set(0,1.49,.78); crown.rotation.x=-.22; bird.add(crown);
-const beak = new THREE.Mesh(new THREE.ConeGeometry(.19,.72,5), gold);
-beak.rotation.x=Math.PI/2; beak.position.set(0,.9,1.38); bird.add(beak);
-for(const side of [-1,1]){
-  const eye=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),new THREE.MeshBasicMaterial({color:"#f8d99a"}));
-  eye.position.set(side*.39,1.1,1.13); bird.add(eye);
-  const brow=new THREE.Mesh(new THREE.BoxGeometry(.24,.045,.08),gold);
-  brow.position.set(side*.37,1.23,1.12); brow.rotation.z=side*-.16; bird.add(brow);
-}
-// Fan-shaped tail feathers.
-for(let i=-2;i<=2;i++){
-  const f=new THREE.Mesh(new THREE.ConeGeometry(.13,.95,5), i%2?teal:tealLight);
-  f.rotation.x=-Math.PI/2; f.rotation.z=i*.16;
-  f.position.set(i*.16,-.05,-1.45-Math.abs(i)*.04); bird.add(f);
-}
-// Each wing is a pivot with five tapered feather blades and a layered shoulder.
-const wings=[];
-for(const side of [-1,1]){
-  const pivot=new THREE.Group(); pivot.position.set(side*.48,.35,-.08); bird.add(pivot);
-  const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.43,8,6),teal); shoulder.scale.set(1.3,.55,1.05); pivot.add(shoulder);
-  for(let i=0;i<5;i++){
-    const feather=new THREE.Mesh(new THREE.ConeGeometry(.19,.95-i*.075,5),i%2?teal:tealLight);
-    feather.rotation.z=side*.95; feather.rotation.x=Math.PI/2;
-    feather.position.set(side*(.35+i*.2),-.02,-.18-i*.16); feather.castShadow=true; pivot.add(feather);
-  }
-  const upper=new THREE.Mesh(new THREE.BoxGeometry(.9,.08,.18),gold);
-  upper.position.set(side*.42,.2,.02); upper.rotation.z=side*.18; pivot.add(upper);
-  wings.push({pivot,side});
-}
-bird.scale.setScalar(1.22); bird.position.set(0,5.2,-2); scene.add(bird);
+// Wayfinder is a separately-built procedural character. Its geometry is intentionally
+// layered and silhouette-led; no imported meshes or textures are used.
+const wayfinder = createWayfinder(THREE);
+const bird = wayfinder.root;
+bird.scale.setScalar(1.22);
+bird.position.set(0, 5.2, -2);
+scene.add(bird);
 
 // A few glowing drifting motes to make the spirit feel alive.
 const motes=[];
@@ -199,7 +161,7 @@ function animate(){
     bird.position.y=5.2+Math.sin(time*1.8)*.22;
     bird.rotation.z=Math.sin(time*1.8)*.045;
     bird.rotation.y=Math.sin(time*.55)*.16;
-    wings.forEach(({pivot,side})=>{pivot.rotation.z=side*(.15+Math.sin(time*5.4)*.42);});
+    wayfinder.update(time);
     clouds.forEach(({g,x,y,phase})=>{g.position.x=x+Math.sin(time*.12+phase)*.65;g.position.y=y+Math.sin(time*.42+phase)*.12;});
     treeGroups.forEach((g,i)=>{g.rotation.z=Math.sin(time*.8+i)*.012;});
     motes.forEach(({m,baseY,phase,speed})=>{m.position.y=baseY+Math.sin(time*speed+phase)*.35;m.position.x+=Math.sin(time*.2+phase)*.0008;});
