@@ -12,6 +12,7 @@ const shotLabel = document.querySelector("#shot-label");
 const storyLine = document.querySelector("#story-line");
 const filmTitle = document.querySelector(".film-title");
 const endCard = document.querySelector("#end-card");
+const soundButton = document.querySelector("#sound-toggle");
 if (!mount) throw new Error("Scene mount not found");
 
 // Every visible object below is constructed from Three.js geometry and materials.
@@ -162,6 +163,120 @@ for(let i=0;i<34;i++){
   motes.push({m,baseY:m.position.y,phase:Math.random()*6.28,speed:.25+Math.random()*.35});
 }
 
+// Procedural film soundscape. Audio is created only after the viewer presses Enable sound,
+// respecting browser autoplay rules. No external audio files or copyrighted recordings are used.
+function createFilmSoundscape() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return null;
+  const context = new AudioContextClass();
+  const master = context.createGain();
+  master.gain.value = 0;
+  master.connect(context.destination);
+
+  const noiseBuffer = context.createBuffer(1, context.sampleRate * 3, context.sampleRate);
+  const noiseData = noiseBuffer.getChannelData(0);
+  let seed = 1947;
+  for (let i = 0; i < noiseData.length; i++) {
+    seed = (seed * 16807) % 2147483647;
+    noiseData[i] = (seed / 1073741823.5) - 1;
+  }
+  const windSource = context.createBufferSource();
+  windSource.buffer = noiseBuffer;
+  windSource.loop = true;
+  const windLow = context.createBiquadFilter();
+  windLow.type = "lowpass";
+  windLow.frequency.value = 480;
+  const windHigh = context.createBiquadFilter();
+  windHigh.type = "highpass";
+  windHigh.frequency.value = 85;
+  const windGain = context.createGain();
+  windGain.gain.value = 0.12;
+  windSource.connect(windLow).connect(windHigh).connect(windGain).connect(master);
+  windSource.start();
+
+  const windLfo = context.createOscillator();
+  const windDepth = context.createGain();
+  windLfo.frequency.value = 0.075;
+  windDepth.gain.value = 0.035;
+  windLfo.connect(windDepth).connect(windGain.gain);
+  windLfo.start();
+
+  const drone = context.createGain();
+  drone.gain.value = 0.42;
+  const droneFilter = context.createBiquadFilter();
+  droneFilter.type = "lowpass";
+  droneFilter.frequency.value = 360;
+  droneFilter.connect(drone).connect(master);
+  [110, 164.81, 220].forEach((frequency, index) => {
+    const oscillator = context.createOscillator();
+    const voiceGain = context.createGain();
+    oscillator.type = index === 1 ? "triangle" : "sine";
+    oscillator.frequency.value = frequency;
+    voiceGain.gain.value = [0.026, 0.014, 0.009][index];
+    oscillator.connect(voiceGain).connect(droneFilter);
+    oscillator.start();
+  });
+
+  const wingSource = context.createBufferSource();
+  wingSource.buffer = noiseBuffer;
+  wingSource.loop = true;
+  const wingFilter = context.createBiquadFilter();
+  wingFilter.type = "bandpass";
+  wingFilter.frequency.value = 760;
+  wingFilter.Q.value = 0.55;
+  const wingGain = context.createGain();
+  wingGain.gain.value = 0;
+  wingSource.connect(wingFilter).connect(wingGain).connect(master);
+  wingSource.start();
+
+  function beaconChime() {
+    const now = context.currentTime;
+    [523.25, 659.25, 783.99, 1046.5].forEach((frequency, index) => {
+      const oscillator = context.createOscillator();
+      const envelope = context.createGain();
+      const start = now + index * 0.16;
+      oscillator.type = "sine";
+      oscillator.frequency.setValueAtTime(frequency, start);
+      envelope.gain.setValueAtTime(0.0001, start);
+      envelope.gain.exponentialRampToValueAtTime(0.075 / (1 + index * 0.35), start + 0.035);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, start + 2.1);
+      oscillator.connect(envelope).connect(master);
+      oscillator.start(start);
+      oscillator.stop(start + 2.2);
+    });
+  }
+
+  return {
+    context,
+    setEnabled(enabled) {
+      const now = context.currentTime;
+      master.gain.cancelScheduledValues(now);
+      master.gain.setTargetAtTime(enabled ? 0.72 : 0, now, 0.45);
+    },
+    setWingMotion(amount) {
+      wingGain.gain.setTargetAtTime(Math.max(0, Math.min(1, amount)) * 0.075, context.currentTime, 0.09);
+    },
+    beaconChime
+  };
+}
+
+let filmAudio = null;
+let soundEnabled = false;
+let beaconChimePlayed = false;
+if (soundButton) soundButton.addEventListener("click", async () => {
+  if (!filmAudio) filmAudio = createFilmSoundscape();
+  if (!filmAudio) {
+    soundButton.textContent = "Audio unavailable";
+    soundButton.disabled = true;
+    return;
+  }
+  soundEnabled = !soundEnabled;
+  if (soundEnabled) await filmAudio.context.resume();
+  filmAudio.setEnabled(soundEnabled);
+  soundButton.textContent = soundEnabled ? "Sound on" : "Enable sound";
+  soundButton.setAttribute("aria-pressed", String(soundEnabled));
+});
+
 // A choreographed 36-second flight: awakening, launch, discovery, and crossing the horizon.
 const clock = new THREE.Clock();
 const smoothstep=(value,a,b)=>{const x=Math.max(0,Math.min(1,(value-a)/(b-a)));return x*x*(3-2*x);};
@@ -174,7 +289,7 @@ motionButton.addEventListener("click",()=>{
   playing=!playing;
   motionButton.textContent=playing?"Pause motion":(elapsed >= 36?"Replay film":"Resume motion");
 });
-if (replayButton) replayButton.addEventListener("click",()=>{elapsed=0; playing=true; motionButton.textContent="Pause motion"; if(endCard) endCard.classList.remove("visible"); if(filmTitle) filmTitle.classList.remove("dismissed");});
+if (replayButton) replayButton.addEventListener("click",()=>{elapsed=0; beaconChimePlayed=false; playing=true; motionButton.textContent="Pause motion"; if(endCard) endCard.classList.remove("visible"); if(filmTitle) filmTitle.classList.remove("dismissed");});
 let raf = 0;
 function animate(){
   raf=requestAnimationFrame(animate);
@@ -198,6 +313,13 @@ function animate(){
     ? 1-Math.pow(1-cycle/0.38,2)
     : 1-Math.pow((cycle-0.38)/0.62,2);
   const flap=pose.flap;
+  if (filmAudio && soundEnabled) {
+    filmAudio.setWingMotion(playing ? flap * (0.25 + 0.75 * powerStroke) : 0);
+    if (time >= 26 && !beaconChimePlayed) {
+      filmAudio.beaconChime();
+      beaconChimePlayed = true;
+    }
+  }
   const crouch=1-smoothstep(time,0.55,1.15);
   const airborne=smoothstep(time,1.0,2.65);
   wayfinder.rig.position.y += -0.13*crouch + 0.025*Math.sin(time*12)*airborne;
