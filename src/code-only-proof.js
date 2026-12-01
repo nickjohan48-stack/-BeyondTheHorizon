@@ -27,36 +27,45 @@ camera.position.set(0, 8.5, 25);
 camera.lookAt(0, 4, -3);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6));
+// Cap internal resolution for a stable frame rate on 6 GB GPUs and integrated displays.
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.35));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = true;
 mount.appendChild(renderer.domElement);
 
 const mat = (color, roughness = 1, extra = {}) =>
   new THREE.MeshStandardMaterial({ color, roughness, flatShading: true, ...extra });
 
-scene.add(new THREE.HemisphereLight("#e5f3f3", "#43566a", 1.8));
-const key = new THREE.DirectionalLight("#ffe1b0", 3.1);
+scene.add(new THREE.HemisphereLight("#dcecf0", "#354657", 1.25));
+const key = new THREE.DirectionalLight("#ffd9a5", 2.45);
 key.position.set(-9, 15, 9);
 key.castShadow = true;
-key.shadow.mapSize.set(2048, 2048);
-key.shadow.camera.left = -24; key.shadow.camera.right = 24;
-key.shadow.camera.top = 22; key.shadow.camera.bottom = -18;
-key.shadow.normalBias = 0.035;
+key.shadow.mapSize.set(1024, 1024);
+key.shadow.camera.left = -19; key.shadow.camera.right = 19;
+key.shadow.camera.top = 17; key.shadow.camera.bottom = -13;
+key.shadow.normalBias = 0.045;
+key.shadow.bias = -0.00012;
+key.shadow.radius = 4;
 scene.add(key);
-const rim = new THREE.DirectionalLight("#8ac8d4", 1.1);
+const rim = new THREE.DirectionalLight("#8ac8d4", 0.82);
 rim.position.set(10, 7, -12);
 scene.add(rim);
+const fill = new THREE.DirectionalLight("#9bbbd0", 0.32);
+fill.position.set(4, 5, 12);
+scene.add(fill);
 
 // Dawn sun and a subtle halo, both procedural.
-const sun = new THREE.Mesh(new THREE.CircleGeometry(2.1, 48), new THREE.MeshBasicMaterial({ color: "#ffe6b6" }));
+const sunMaterial = new THREE.MeshBasicMaterial({ color: "#ffe6b6", transparent: true, opacity: 0.82, depthWrite: false });
+const sun = new THREE.Mesh(new THREE.CircleGeometry(2.1, 48), sunMaterial);
 sun.position.set(-10, 12, -24);
 scene.add(sun);
-const halo = new THREE.Mesh(new THREE.CircleGeometry(3.4, 48), new THREE.MeshBasicMaterial({ color: "#f6d9ad", transparent: true, opacity: 0.12, depthWrite: false }));
+const haloMaterial = new THREE.MeshBasicMaterial({ color: "#f6d9ad", transparent: true, opacity: 0.12, depthWrite: false });
+const halo = new THREE.Mesh(new THREE.CircleGeometry(3.4, 48), haloMaterial);
 halo.position.copy(sun.position); halo.position.z -= 0.05; scene.add(halo);
 
 // Ground plane.
@@ -374,6 +383,12 @@ function animate(){
   const beakBreath = Math.max(0, Math.sin(time*1.6+0.5))*0.018;
   wayfinder.lowerBeak.rotation.x = -Math.PI/2 - beakBreath;
 
+  // Dawn warmth slowly gives way to a clearer, brighter horizon as the beacon awakens.
+  const dawnLightPulse = 0.5 + 0.5 * Math.sin(time * 0.16);
+  key.intensity = 2.25 + dawnLightPulse * 0.22 + smoothstep(time, 22, 30) * 0.28;
+  rim.intensity = 0.72 + smoothstep(time, 22, 30) * 0.32;
+  sunMaterial.opacity = 0.72 + dawnLightPulse * 0.12;
+  haloMaterial.opacity = 0.075 + dawnLightPulse * 0.045 + smoothstep(time, 24, 30) * 0.035;
   paperWorld.update(time);
   horizonBeacon.update(time);
   atmosphere.update(time);
@@ -445,7 +460,7 @@ animate();
 
 function resize(){
   camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6)); renderer.setSize(innerWidth,innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35)); renderer.setSize(innerWidth,innerHeight);
 }
 addEventListener("resize",resize);
 if(import.meta.hot){
