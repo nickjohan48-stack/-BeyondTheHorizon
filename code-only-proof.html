@@ -27,6 +27,8 @@
     .sound { position: fixed; right: 24px; bottom: 24px; border: 1px solid #e9d6b455; border-radius: 99px; padding: 10px 15px; color: #f6e7ce; background: #14263888; backdrop-filter: blur(8px); font: 10px system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; }
     .sound:hover { background: #28445a; }
     .replay { right: 150px; }
+    .sound-toggle { right: 278px; }
+    @media (max-width: 560px) { .sound-toggle { right: 24px; bottom: 76px; } .replay { right: 24px; bottom: 128px; } .sound:not(.sound-toggle):not(.replay) { right: 24px; bottom: 24px; } }
     .shot-label { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); color: #f3d5a2; font: 10px/1.4 system-ui, sans-serif; letter-spacing: .24em; text-transform: uppercase; text-shadow: 0 2px 12px #102334; white-space: nowrap; }
     .fade { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 48%, transparent 42%, #10253644 100%), linear-gradient(90deg, #14263844, transparent 58%), linear-gradient(0deg, #10253866, transparent 35%); }
     .letterbox { position: fixed; left: 0; right: 0; height: clamp(22px, 5.5vh, 58px); background: #101b25; z-index: 4; pointer-events: none; }
@@ -51,7 +53,8 @@
   <div class="story-line" id="story-line" aria-live="polite"></div>
   <section class="end-card" id="end-card" aria-live="polite"><div class="eyebrow">A procedural short film</div><h2>Beyond the Horizon</h2><p>The horizon was never the end.</p></section>
   <div class="shot-label" id="shot-label">THE AWAKENING</div>
-  <button class="sound replay" id="replay">Replay flight</button>
+  <button class="sound sound-toggle" id="sound-toggle" aria-pressed="false">Enable sound</button>
+  <button class="sound replay" id="replay">Replay film</button>
   <button class="sound" id="motion">Pause motion</button>
   <script type="module" src="/src/code-only-proof.js"></script>
 </body>
