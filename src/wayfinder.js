@@ -245,6 +245,7 @@ export function createWayfinder(THREERef = THREE) {
     rig,
     wings,
     tail: tailFan,
+    head,
     update(time) {
       // This is a restrained character idle, not the final flight performance.
       const breathe = Math.sin(time * 2.1);
