@@ -1,8 +1,10 @@
 // A reusable, deterministic 22-second flight performance.
 // Each keyframe is a story beat, not a random motion loop.
 const beats = [
-  { t: 0,  x: 0,   y: 3.8, z: 5.5,  pitch: 0.08, bank: 0,     heading: 0,     flap: 0.15, look: 0,    shot: "THE AWAKENING" },
-  { t: 2,  x: 0,   y: 4.4, z: 3.5,  pitch: 0.18, bank: 0,     heading: 0,     flap: 0.95, look: 0,    shot: "TAKE-OFF" },
+  { t: 0,  x: 0,   y: 1.35, z: 5.5,  pitch: 0.02, bank: 0,     heading: 0,     flap: 0.05, look: 0,    shot: "THE AWAKENING" },
+  { t: 0.8,x: 0,   y: 1.22, z: 5.5,  pitch: 0.12, bank: 0,     heading: 0,     flap: 0.12, look: 0,    shot: "THE CROUCH" },
+  { t: 1.35,x: 0,   y: 1.75, z: 5.0,  pitch: 0.34, bank: 0,     heading: 0,     flap: 0.72, look: 0,    shot: "PUSH-OFF" },
+  { t: 2.4, x: 0,   y: 3.45, z: 3.0,  pitch: 0.18, bank: 0,     heading: 0,     flap: 1.0, look: 0,    shot: "TAKE-OFF" },
   { t: 5,  x: -1,  y: 6.2, z: -2,   pitch: 0.04, bank: -0.08, heading: -0.08, flap: 1.0, look: 0,    shot: "POWERED FLIGHT" },
   { t: 9,  x: -3,  y: 7.1, z: -7,   pitch: -0.02,bank: -0.34, heading: -0.18, flap: 0.88, look: 0,    shot: "BANKING LEFT" },
   { t: 12, x: 1.5, y: 7.7, z: -10,  pitch: 0.02, bank: 0.28,  heading: 0.2,   flap: 0.8, look: 0,    shot: "TURN INTO THE LIGHT" },
