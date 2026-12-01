@@ -1,5 +1,5 @@
-// A reusable, deterministic 22-second flight performance.
-// Each keyframe is a story beat, not a random motion loop.
+// A reusable, deterministic 36-second flight performance.
+// Each keyframe is a story beat with authored body attitude and gaze direction.
 const beats = [
   { t: 0,  x: 0,   y: 1.35, z: 5.5,  pitch: 0.02, bank: 0,     heading: 0,     flap: 0.05, look: 0,    shot: "THE AWAKENING" },
   { t: 0.8,x: 0,   y: 1.22, z: 5.5,  pitch: 0.12, bank: 0,     heading: 0,     flap: 0.12, look: 0,    shot: "THE CROUCH" },
