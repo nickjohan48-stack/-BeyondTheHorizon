@@ -324,10 +324,16 @@ function animate(){
 
   // Flight performance: a quick power stroke, slower recovery, and independently flexing primaries.
   // The downstroke is fast and forceful; the upstroke is slower and folds the primaries.
+  // Asymmetric wing cycle: a fast, forceful downstroke and a slower folding recovery.
   const cycle=(time*2.05)%1;
-  const powerStroke=cycle<0.38
-    ? 1-Math.pow(1-cycle/0.38,2)
-    : 1-Math.pow((cycle-0.38)/0.62,2);
+  const strokePhase=cycle<0.34
+    ? cycle/0.34
+    : 1-(cycle-0.34)/0.66;
+  const powerStroke=cycle<0.34
+    ? 1-Math.pow(1-strokePhase,2.35)
+    : Math.pow(Math.max(0,strokePhase),1.45);
+  const recovery=1-powerStroke;
+  const wingEffort=flap*(0.82+0.18*Math.sin(time*0.7+0.4));
   const flap=pose.flap;
   if (filmAudio && soundEnabled) {
     filmAudio.setWingMotion(playing ? flap * (0.25 + 0.75 * powerStroke) : 0);
@@ -340,18 +346,30 @@ function animate(){
   const airborne=smoothstep(time,1.0,2.65);
   // Absolute pose prevents frame-by-frame accumulation while keeping the breathing offset.
   wayfinder.rig.position.y = Math.sin(time*2.1)*0.035 - 0.13*crouch + 0.025*Math.sin(time*12)*airborne;
-  wayfinder.rig.rotation.x = 0.13*crouch - 0.035*airborne;
+  const flightBob = Math.sin(time*4.1+0.3)*0.035*airborne*flap;
+  wayfinder.rig.position.y += flightBob;
+  wayfinder.rig.rotation.x = 0.13*crouch - 0.035*airborne + 0.025*powerStroke*flap;
+  wayfinder.rig.rotation.z = -pose.bank*0.075 + Math.sin(time*2.05)*0.012*airborne;
   wayfinder.wings.forEach(({shoulder,upper,elbow,side,primaries})=>{
     const down=powerStroke;
-    const recovery=1-down;
-    shoulder.rotation.z=side*(0.06-(0.98*down+0.16*recovery)*flap);
-    upper.rotation.z=0.08+(0.42*down-0.12*recovery)*flap;
-    elbow.rotation.z=0.03+(0.26*down-0.10*recovery)*flap;
+    const tipFan = smoothstep(flap, 0.35, 0.95);
+    // Shoulder leads the stroke; elbow and primaries lag slightly behind it.
+    shoulder.rotation.z=side*(0.035-(1.02*down+0.12*recovery)*wingEffort);
+    shoulder.rotation.x=side*(0.035+0.11*down*wingEffort);
+    shoulder.rotation.y=side*(0.045+0.075*recovery*wingEffort);
+    upper.rotation.z=0.045+(0.48*down-0.15*recovery)*wingEffort;
+    upper.rotation.x=0.025+0.07*down*wingEffort;
+    elbow.rotation.z=0.015+(0.31*down-0.13*recovery)*wingEffort;
+    elbow.rotation.x=0.035+0.09*recovery*wingEffort;
     primaries.forEach((feather,i)=>{
       const fan=(i/9);
-      const tipFan = smoothstep(flap, 0.35, 0.95);
-      feather.rotation.z=-0.10-fan*0.18-(0.11*down-0.035*recovery)*flap - fan*tipFan*0.045;
-      feather.rotation.x=(recovery*0.08-down*0.025)*flap + fan*0.018*Math.sin(time*2.05+side);
+      feather.rotation.z=-0.09-fan*0.2-(0.13*down-0.045*recovery)*wingEffort-fan*tipFan*0.055;
+      feather.rotation.x=(recovery*0.105-down*0.035)*wingEffort+fan*0.022*Math.sin(time*2.05+side);
+    });
+    secondaries.forEach((feather,i)=>{
+      const fan=i/8;
+      feather.rotation.z=-0.12-fan*0.035+(0.035*down-0.018*recovery)*wingEffort;
+      feather.rotation.x=0.025+0.045*recovery*wingEffort;
     });
   });
   // Legs push away from the ground, then draw back into a streamlined flight tuck.
@@ -361,11 +379,13 @@ function animate(){
     foot.rotation.x=0.22*airborne-0.08*crouch;
   });
   // Tail spreads slightly on launch and trims the body during glide and turns.
-  wayfinder.tail.rotation.x=0.04+Math.sin(time*1.4)*0.025;
+  wayfinder.tail.rotation.x=0.035+Math.sin(time*1.4)*0.025+0.055*crouch-0.025*airborne;
+  wayfinder.tail.rotation.y=pose.bank*0.12;
   wayfinder.tail.rotation.z=-pose.bank*0.22;
   // Head leads the turn, then settles; tiny pitch changes keep the gaze alive.
-  wayfinder.head.rotation.y=pose.look;
-  wayfinder.head.rotation.x=pose.pitch*0.24 + Math.sin(time*1.25)*0.018;
+  const gazeAnticipation = THREE.MathUtils.damp(wayfinder.head.rotation.y, pose.look, 5.5, dt);
+  wayfinder.head.rotation.y=gazeAnticipation;
+  wayfinder.head.rotation.x=pose.pitch*0.24 + Math.sin(time*1.25)*0.018 - powerStroke*0.018*flap;
   wayfinder.head.rotation.z=-pose.bank*0.12 + Math.sin(time*0.8)*0.012;
 
   // Two natural blinks in the loop, with a soft close-and-open envelope.
