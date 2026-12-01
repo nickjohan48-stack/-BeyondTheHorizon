@@ -9,6 +9,7 @@ const mount = document.querySelector("#scene");
 const motionButton = document.querySelector("#motion");
 const replayButton = document.querySelector("#replay");
 const shotLabel = document.querySelector("#shot-label");
+const storyLine = document.querySelector("#story-line");
 if (!mount) throw new Error("Scene mount not found");
 
 // Every visible object below is constructed from Three.js geometry and materials.
@@ -159,7 +160,7 @@ for(let i=0;i<34;i++){
   motes.push({m,baseY:m.position.y,phase:Math.random()*6.28,speed:.25+Math.random()*.35});
 }
 
-// A choreographed 22-second flight: take-off, powered flight, bank, glide and look-back.
+// A choreographed 36-second flight: awakening, launch, discovery, and crossing the horizon.
 const clock = new THREE.Clock();
 const smoothstep=(value,a,b)=>{const x=Math.max(0,Math.min(1,(value-a)/(b-a)));return x*x*(3-2*x);};
 let playing = true;
@@ -230,19 +231,30 @@ function animate(){
     m.position.x+=Math.sin(time*.2+phase)*.0008;
   });
 
-  // Six authored camera setups. Offsets are relative to the bird so the
-  // camera can track the performance while each shot has its own composition.
+  // Authored camera language: each shot has a composition, lens, and restrained roll.
+  // Offsets are relative to the bird; the slow camera easing avoids robotic snapping.
   const cameraShots = [
-    { start:0,    end:1.35, name:"ESTABLISHING SHOT", position:[0,7.2,19], target:[0,2.5,-6] },
-    { start:1.35, end:5,    name:"LOW-ANGLE TAKE-OFF", position:[-7,1.2,6], target:[0,0,-2] },
-    { start:5,    end:9,    name:"SIDE TRACKING", position:[-9,1.4,0.8], target:[0,0,-4] },
-    { start:9,    end:12,   name:"THREE-QUARTER TURN", position:[5,2.4,7], target:[0,0,-3] },
-    { start:12,   end:15,   name:"WIDE AERIAL", position:[0,9,11], target:[0,0,-5] },
-    { start:15,   end:22,   name:"GLIDE CLOSE-UP", position:[4.6,1.7,7.2], target:[0,0,-3.2] },
-    { start:22,   end:26,   name:"A LIGHT BEYOND THE RIDGE", position:[0,5.5,15], target:[0,1,-13] },
-    { start:26,   end:30,   name:"THE BEACON REVEALED", position:[-7,2.5,8], target:[0,1,-22] },
-    { start:30,   end:33,   name:"CIRCLING THE LIGHT", position:[7,2.8,7], target:[0,0,-3] },
-    { start:33,   end:36,   name:"BEYOND THE HORIZON", position:[0,4.2,11], target:[0,0,-8] }
+    { start:0,    end:1.35, name:"ESTABLISHING SHOT", position:[0,7.2,19], target:[0,2.5,-6], fov:38, roll:0 },
+    { start:1.35, end:5,    name:"LOW-ANGLE TAKE-OFF", position:[-7,1.2,6], target:[0,0,-2], fov:43, roll:-0.012 },
+    { start:5,    end:9,    name:"SIDE TRACKING", position:[-9,1.4,0.8], target:[0,0,-4], fov:36, roll:-0.018 },
+    { start:9,    end:12,   name:"THREE-QUARTER TURN", position:[5,2.4,7], target:[0,0,-3], fov:40, roll:0.018 },
+    { start:12,   end:15,   name:"WIDE AERIAL", position:[0,9,11], target:[0,0,-5], fov:48, roll:0 },
+    { start:15,   end:22,   name:"GLIDE CLOSE-UP", position:[4.6,1.7,7.2], target:[0,0,-3.2], fov:33, roll:0 },
+    { start:22,   end:26,   name:"A LIGHT BEYOND THE RIDGE", position:[0,5.5,15], target:[0,1,-13], fov:39, roll:0 },
+    { start:26,   end:30,   name:"THE BEACON REVEALED", position:[-7,2.5,8], target:[0,1,-22], fov:34, roll:-0.01 },
+    { start:30,   end:33,   name:"CIRCLING THE LIGHT", position:[7,2.8,7], target:[0,0,-3], fov:41, roll:0.025 },
+    { start:33,   end:36,   name:"BEYOND THE HORIZON", position:[0,4.2,11], target:[0,0,-8], fov:31, roll:0 }
+  ];
+
+  const storyCues = [
+    { start:0, end:5, line:"Somewhere between the silence and the sky, a journey begins." },
+    { start:5, end:12, line:"A small spirit follows a light it cannot yet understand." },
+    { start:12, end:18, line:"The wind carries it farther than fear ever could." },
+    { start:18, end:22, line:"For a moment, it remembers where it came from." },
+    { start:22, end:26, line:"Then, beyond the ridge, a promise answers." },
+    { start:26, end:30, line:"The ancient beacon wakes." },
+    { start:30, end:33, line:"One final circle. One breath before the unknown." },
+    { start:33, end:36.1, line:"The horizon was never the end." }
   ];
   const shotIndex=Math.max(0,cameraShots.findIndex((shot,i)=>time>=shot.start && (time<shot.end+0.45 || i===cameraShots.length-1)));
   const shot=cameraShots[shotIndex];
@@ -257,9 +269,18 @@ function animate(){
   const activeTarget=offset(shot.target,nextShot.target);
   cameraPosition.set(pose.x+activePosition.x,pose.y+activePosition.y,pose.z+activePosition.z);
   cameraTarget.set(pose.x+activeTarget.x,pose.y+activeTarget.y,pose.z+activeTarget.z);
-  camera.position.lerp(cameraPosition,1-Math.exp(-dt*2.8));
+  camera.position.lerp(cameraPosition,1-Math.exp(-dt*2.35));
   camera.lookAt(cameraTarget);
+  const lensFov = THREE.MathUtils.lerp(shot.fov, nextShot.fov, blend);
+  camera.fov = THREE.MathUtils.damp(camera.fov, lensFov, 2.2, dt);
+  camera.updateProjectionMatrix();
+  camera.rotateZ(THREE.MathUtils.lerp(shot.roll, nextShot.roll, blend));
   if(shotLabel) shotLabel.textContent=shot.name;
+  const cue = storyCues.find(item => time >= item.start && time < item.end);
+  if(storyLine) {
+    storyLine.textContent = cue ? cue.line : "";
+    storyLine.classList.toggle("visible", Boolean(cue) && time > 0.7);
+  }
   renderer.render(scene,camera);
 }
 animate();
