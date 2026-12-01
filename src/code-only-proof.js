@@ -153,6 +153,7 @@ for(let i=0;i<34;i++){
 
 // A choreographed 22-second flight: take-off, powered flight, bank, glide and look-back.
 const clock = new THREE.Clock();
+const smoothstep=(value,a,b)=>{const x=Math.max(0,Math.min(1,(value-a)/(b-a)));return x*x*(3-2*x);};
 let playing = true;
 let elapsed = 0;
 const cameraTarget = new THREE.Vector3();
@@ -174,20 +175,38 @@ function animate(){
   bird.rotation.set(pose.pitch,Math.PI+pose.heading,pose.bank);
   wayfinder.update(time);
 
-  // Two-stage wing rig: shoulder drives the power stroke, elbow follows with a delay.
-  const flapPhase=time*8.2;
-  const stroke=Math.sin(flapPhase);
+  // Bird-flight reference study translated into an asymmetric power/recovery cycle.
+  // The downstroke is fast and forceful; the upstroke is slower and folds the primaries.
+  const cycle=(time*2.05)%1;
+  const powerStroke=cycle<0.38
+    ? 1-Math.pow(1-cycle/0.38,2)
+    : 1-Math.pow((cycle-0.38)/0.62,2);
   const flap=pose.flap;
+  const crouch=1-smoothstep(time,0.55,1.15);
+  const airborne=smoothstep(time,1.0,2.65);
+  wayfinder.rig.position.y += -0.13*crouch + 0.025*Math.sin(time*12)*airborne;
+  wayfinder.rig.rotation.x = 0.13*crouch - 0.035*airborne;
   wayfinder.wings.forEach(({shoulder,upper,elbow,side,primaries})=>{
-    shoulder.rotation.z=side*(0.02+stroke*0.72*flap);
-    upper.rotation.z=-0.08-stroke*0.34*flap;
-    elbow.rotation.z=-0.04-Math.sin(flapPhase-0.52)*0.22*flap;
+    const down=powerStroke;
+    const recovery=1-down;
+    shoulder.rotation.z=side*(0.06-(0.98*down+0.16*recovery)*flap);
+    upper.rotation.z=0.08+(0.42*down-0.12*recovery)*flap;
+    elbow.rotation.z=0.03+(0.26*down-0.10*recovery)*flap;
     primaries.forEach((feather,i)=>{
-      feather.rotation.z=-0.18-(i/9)*0.13-Math.sin(flapPhase-0.75)*0.075*flap;
+      const fan=(i/9);
+      feather.rotation.z=-0.10-fan*0.18-(0.11*down-0.035*recovery)*flap;
+      feather.rotation.x=(recovery*0.08-down*0.025)*flap;
     });
   });
-  // During the glide the wings settle into a broad, stable plane and the tail trims pitch.
+  // Legs push away from the ground, then draw back into a streamlined flight tuck.
+  wayfinder.legs.forEach(({leg,foot,side})=>{
+    leg.rotation.x=-0.12*airborne+0.20*crouch;
+    leg.rotation.z=side*(0.03+0.035*Math.sin(time*4))*airborne;
+    foot.rotation.x=0.22*airborne-0.08*crouch;
+  });
+  // Tail spreads slightly on launch and trims the body during glide and turns.
   wayfinder.tail.rotation.x=0.04+Math.sin(time*1.4)*0.025;
+  wayfinder.tail.rotation.z=-pose.bank*0.22;
   wayfinder.head.rotation.y=pose.look;
 
   clouds.forEach(({g,x,y,phase})=>{
