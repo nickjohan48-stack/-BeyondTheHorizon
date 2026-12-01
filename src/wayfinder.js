@@ -169,6 +169,7 @@ export function createWayfinder(THREERef = THREE) {
 
   // Wing rig: shoulder -> elbow -> individual primary and secondary feathers.
   const wings = [];
+  const legs = [];
   for (const side of [-1, 1]) {
     const shoulder = new THREE.Group();
     shoulder.name = side < 0 ? "left wing shoulder" : "right wing shoulder";
@@ -224,9 +225,10 @@ export function createWayfinder(THREERef = THREE) {
 
   // Leg feathers and tucked feet add believable silhouette below the belly.
   for (const side of [-1, 1]) {
+    const leg = new THREE.Group(); leg.position.set(side * 0.36, -0.48, 0.12); rig.add(leg);
     const thigh = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 10), deep);
-    thigh.scale.set(0.72, 1.15, 0.72); thigh.position.set(side * 0.36, -0.58, 0.04); rig.add(thigh);
-    const foot = new THREE.Group(); foot.position.set(side * 0.36, -0.82, 0.23); rig.add(foot);
+    thigh.scale.set(0.72, 1.15, 0.72); thigh.position.y = -0.10; leg.add(thigh);
+    const foot = new THREE.Group(); foot.position.set(0, -0.34, 0.11); leg.add(foot);
     const tarsus = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, 0.3, 8), warm);
     tarsus.position.y = -0.08; foot.add(tarsus);
     for (let toe = -1; toe <= 1; toe++) {
@@ -234,6 +236,7 @@ export function createWayfinder(THREERef = THREE) {
       talon.rotation.x = Math.PI / 2; talon.rotation.z = toe * 0.38;
       talon.position.set(toe * 0.09, -0.2, 0.13); foot.add(talon);
     }
+    legs.push({ leg, foot, side });
   }
 
   // A small amber forehead jewel is the Wayfinder's identifying mark.
@@ -244,6 +247,7 @@ export function createWayfinder(THREERef = THREE) {
     root,
     rig,
     wings,
+    legs,
     tail: tailFan,
     head,
     update(time) {
