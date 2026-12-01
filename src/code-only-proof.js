@@ -184,7 +184,7 @@ function animate(){
   bird.rotation.set(pose.pitch,Math.PI+pose.heading,pose.bank);
   wayfinder.update(time);
 
-  // Bird-flight reference study translated into an asymmetric power/recovery cycle.
+  // Flight performance: a quick power stroke, slower recovery, and independently flexing primaries.
   // The downstroke is fast and forceful; the upstroke is slower and folds the primaries.
   const cycle=(time*2.05)%1;
   const powerStroke=cycle<0.38
@@ -203,8 +203,9 @@ function animate(){
     elbow.rotation.z=0.03+(0.26*down-0.10*recovery)*flap;
     primaries.forEach((feather,i)=>{
       const fan=(i/9);
-      feather.rotation.z=-0.10-fan*0.18-(0.11*down-0.035*recovery)*flap;
-      feather.rotation.x=(recovery*0.08-down*0.025)*flap;
+      const tipFan = smoothstep(flap, 0.35, 0.95);
+      feather.rotation.z=-0.10-fan*0.18-(0.11*down-0.035*recovery)*flap - fan*tipFan*0.045;
+      feather.rotation.x=(recovery*0.08-down*0.025)*flap + fan*0.018*Math.sin(time*2.05+side);
     });
   });
   // Legs push away from the ground, then draw back into a streamlined flight tuck.
@@ -216,7 +217,25 @@ function animate(){
   // Tail spreads slightly on launch and trims the body during glide and turns.
   wayfinder.tail.rotation.x=0.04+Math.sin(time*1.4)*0.025;
   wayfinder.tail.rotation.z=-pose.bank*0.22;
+  // Head leads the turn, then settles; tiny pitch changes keep the gaze alive.
   wayfinder.head.rotation.y=pose.look;
+  wayfinder.head.rotation.x=pose.pitch*0.24 + Math.sin(time*1.25)*0.018;
+  wayfinder.head.rotation.z=-pose.bank*0.12 + Math.sin(time*0.8)*0.012;
+
+  // Two natural blinks in the loop, with a soft close-and-open envelope.
+  const blinkPulse = (center, width) => {
+    const distance = Math.abs(time - center);
+    return 1 - smoothstep(distance, width*0.45, width);
+  };
+  const blink = Math.max(
+    blinkPulse(3.25, 0.19),
+    blinkPulse(11.65, 0.17),
+    blinkPulse(19.1, 0.2),
+    blinkPulse(29.25, 0.18)
+  );
+  wayfinder.eyes.forEach(eye => { eye.scale.y = 1 - blink*0.88; });
+  const beakBreath = Math.max(0, Math.sin(time*1.6+0.5))*0.018;
+  wayfinder.lowerBeak.rotation.x = -Math.PI/2 - beakBreath;
 
   paperWorld.update(time);
   horizonBeacon.update(time);
