@@ -219,12 +219,37 @@ function animate(){
     m.position.x+=Math.sin(time*.2+phase)*.0008;
   });
 
-  // Camera follows from behind, eases into turns, and looks ahead along the flight path.
-  cameraPosition.set(pose.x,pose.y+3.0,pose.z+10.5);
-  camera.position.lerp(cameraPosition,1-Math.exp(-dt*2.2));
-  cameraTarget.set(pose.x*0.72,pose.y+0.15,pose.z-7.5);
+  // Six authored camera setups. Offsets are relative to the bird so the
+  // camera can track the performance while each shot has its own composition.
+  const cameraShots = [
+    { start:0,    end:1.35, name:"ESTABLISHING SHOT", position:[0,8.5,24], target:[0,3.8,-3], fixed:true },
+    { start:1.35, end:5,    name:"LOW-ANGLE TAKE-OFF", position:[-7,1.2,6], target:[0,0,-2] },
+    { start:5,    end:9,    name:"SIDE TRACKING", position:[-9,1.4,0.8], target:[0,0,-4] },
+    { start:9,    end:12,   name:"THREE-QUARTER TURN", position:[5,2.4,7], target:[0,0,-3] },
+    { start:12,   end:15,   name:"WIDE AERIAL", position:[0,9,11], target:[0,0,-5] },
+    { start:15,   end:22,   name:"GLIDE CLOSE-UP", position:[4.6,1.7,7.2], target:[0,0,-3.2] }
+  ];
+  const shotIndex=Math.max(0,cameraShots.findIndex((shot,i)=>time>=shot.start && (time<shot.end || i===cameraShots.length-1)));
+  const shot=cameraShots[shotIndex];
+  const nextShot=cameraShots[Math.min(shotIndex+1,cameraShots.length-1)];
+  const blend=smoothstep(time,shot.end-0.45,shot.end+0.45);
+  const offset=(a,b)=>new THREE.Vector3(
+    THREE.MathUtils.lerp(a[0],b[0],blend),
+    THREE.MathUtils.lerp(a[1],b[1],blend),
+    THREE.MathUtils.lerp(a[2],b[2],blend)
+  );
+  const activePosition=offset(shot.position,nextShot.position);
+  const activeTarget=offset(shot.target,nextShot.target);
+  if(shot.fixed && time<shot.end-0.45){
+    cameraPosition.set(activePosition.x,activePosition.y,activePosition.z);
+    cameraTarget.copy(activeTarget);
+  } else {
+    cameraPosition.set(pose.x+activePosition.x,pose.y+activePosition.y,pose.z+activePosition.z);
+    cameraTarget.set(pose.x+activeTarget.x,pose.y+activeTarget.y,pose.z+activeTarget.z);
+  }
+  camera.position.lerp(cameraPosition,1-Math.exp(-dt*2.8));
   camera.lookAt(cameraTarget);
-  if(shotLabel) shotLabel.textContent=pose.shot;
+  if(shotLabel) shotLabel.textContent=shot.name;
   renderer.render(scene,camera);
 }
 animate();
