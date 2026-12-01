@@ -326,6 +326,7 @@ const smoothstep=(value,a,b)=>{const x=Math.max(0,Math.min(1,(value-a)/(b-a)));r
 let playing = true;
 let elapsed = 0;
 const cameraTarget = new THREE.Vector3();
+const cameraAim = new THREE.Vector3();
 const cameraPosition = new THREE.Vector3();
 motionButton.addEventListener("click",()=>{
   if (elapsed >= 36) {
@@ -491,9 +492,23 @@ function animate(){
   const activePosition=offset(shot.position,nextShot.position);
   const activeTarget=offset(shot.target,nextShot.target);
   cameraPosition.set(pose.x+activePosition.x,pose.y+activePosition.y,pose.z+activePosition.z);
-  cameraTarget.set(pose.x+activeTarget.x,pose.y+activeTarget.y,pose.z+activeTarget.z);
+
+  // Shot-specific composition keeps the subject readable while preserving the world around it.
+  const framing = [
+    [0, 0.25, 0], [0, 0.12, 0], [0, 0.18, 0],
+    [0.18, 0.2, 0], [0, 0.55, 0], [0.12, 0.28, 0],
+    [0, 0.42, 0], [0, 0.3, 0], [0, 0.32, 0], [0, 0.48, 0]
+  ][shotIndex];
+  cameraTarget.set(
+    pose.x+activeTarget.x+framing[0],
+    pose.y+activeTarget.y+framing[1],
+    pose.z+activeTarget.z+framing[2]
+  );
+  // Ease the point of attention independently from the camera body to avoid mechanical pans.
+  if (time === 0 && cameraAim.lengthSq() === 0) cameraAim.copy(cameraTarget);
+  cameraAim.lerp(cameraTarget, 1-Math.exp(-dt*3.1));
   camera.position.lerp(cameraPosition,1-Math.exp(-dt*2.35));
-  camera.lookAt(cameraTarget);
+  camera.lookAt(cameraAim);
   const lensFov = THREE.MathUtils.lerp(shot.fov, nextShot.fov, blend);
   camera.fov = THREE.MathUtils.damp(camera.fov, lensFov, 2.2, dt);
   camera.updateProjectionMatrix();
