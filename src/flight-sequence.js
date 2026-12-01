@@ -11,7 +11,11 @@ const beats = [
   { t: 15, x: 2.5, y: 7.3, z: -13,  pitch: -0.04,bank: 0.04,  heading: 0.04,  flap: 0.04, look: 0,    shot: "THE GLIDE" },
   { t: 18, x: 0.5, y: 7.0, z: -15,  pitch: -0.02,bank: -0.03, heading: -0.02, flap: 0.03, look: -0.55,shot: "A CALL BEHIND" },
   { t: 20, x: 0,   y: 7.2, z: -17,  pitch: 0.02, bank: 0,     heading: 0,     flap: 0.35, look: 0.25, shot: "THE WAYFINDER" },
-  { t: 22, x: 0,   y: 7.2, z: -17,  pitch: 0.02, bank: 0,     heading: 0,     flap: 0.35, look: 0.25, shot: "THE WAYFINDER" }
+  { t: 22, x: 0,   y: 7.2, z: -17,  pitch: 0.02, bank: 0,     heading: 0,     flap: 0.28, look: 0,    shot: "A LIGHT BEYOND THE RIDGE" },
+  { t: 26, x: 0,   y: 7.7, z: -22,  pitch: 0.04, bank: 0.02,  heading: 0,     flap: 0.52, look: 0,    shot: "THE BEACON REVEALED" },
+  { t: 30, x: -2,  y: 8.2, z: -27,  pitch: 0.01, bank: -0.32, heading: -0.35, flap: 0.18, look: 0.18, shot: "CIRCLING THE LIGHT" },
+  { t: 33, x: 1,   y: 8.4, z: -30,  pitch: -0.02,bank: 0.26,  heading: 0.28,  flap: 0.12, look: -0.12,shot: "BEYOND THE HORIZON" },
+  { t: 36, x: 0,   y: 8.5, z: -33,  pitch: 0,    bank: 0,     heading: 0,     flap: 0.08, look: 0,    shot: "THE WAY AHEAD" }
 ];
 
 const smooth = (v) => {
@@ -20,7 +24,7 @@ const smooth = (v) => {
 };
 const mix = (a, b, t) => a + (b - a) * t;
 
-export const FLIGHT_DURATION = 22;
+export const FLIGHT_DURATION = 36;
 
 export function sampleFlight(elapsed) {
   const time = Math.max(0, Math.min(FLIGHT_DURATION, elapsed));
