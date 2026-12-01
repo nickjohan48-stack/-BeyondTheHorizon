@@ -222,7 +222,7 @@ function animate(){
   // Six authored camera setups. Offsets are relative to the bird so the
   // camera can track the performance while each shot has its own composition.
   const cameraShots = [
-    { start:0,    end:1.35, name:"ESTABLISHING SHOT", position:[0,8.5,24], target:[0,3.8,-3], fixed:true },
+    { start:0,    end:1.35, name:"ESTABLISHING SHOT", position:[0,7.2,19], target:[0,2.5,-6] },
     { start:1.35, end:5,    name:"LOW-ANGLE TAKE-OFF", position:[-7,1.2,6], target:[0,0,-2] },
     { start:5,    end:9,    name:"SIDE TRACKING", position:[-9,1.4,0.8], target:[0,0,-4] },
     { start:9,    end:12,   name:"THREE-QUARTER TURN", position:[5,2.4,7], target:[0,0,-3] },
@@ -240,13 +240,8 @@ function animate(){
   );
   const activePosition=offset(shot.position,nextShot.position);
   const activeTarget=offset(shot.target,nextShot.target);
-  if(shot.fixed && time<shot.end-0.45){
-    cameraPosition.set(activePosition.x,activePosition.y,activePosition.z);
-    cameraTarget.copy(activeTarget);
-  } else {
-    cameraPosition.set(pose.x+activePosition.x,pose.y+activePosition.y,pose.z+activePosition.z);
-    cameraTarget.set(pose.x+activeTarget.x,pose.y+activeTarget.y,pose.z+activeTarget.z);
-  }
+  cameraPosition.set(pose.x+activePosition.x,pose.y+activePosition.y,pose.z+activePosition.z);
+  cameraTarget.set(pose.x+activeTarget.x,pose.y+activeTarget.y,pose.z+activeTarget.z);
   camera.position.lerp(cameraPosition,1-Math.exp(-dt*2.8));
   camera.lookAt(cameraTarget);
   if(shotLabel) shotLabel.textContent=shot.name;
