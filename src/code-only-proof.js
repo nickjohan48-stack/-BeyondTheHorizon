@@ -285,7 +285,12 @@ let elapsed = 0;
 const cameraTarget = new THREE.Vector3();
 const cameraPosition = new THREE.Vector3();
 motionButton.addEventListener("click",()=>{
-  if (elapsed >= 36) elapsed = 0;
+  if (elapsed >= 36) {
+    elapsed = 0;
+    beaconChimePlayed = false;
+    if (endCard) endCard.classList.remove("visible");
+    if (filmTitle) filmTitle.classList.remove("dismissed");
+  }
   playing=!playing;
   motionButton.textContent=playing?"Pause motion":(elapsed >= 36?"Replay film":"Resume motion");
 });
