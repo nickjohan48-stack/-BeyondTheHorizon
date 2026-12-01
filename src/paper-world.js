@@ -87,6 +87,8 @@ function paperReeds(THREE,scene,x,z,side=1){
 
 export function createPaperWorld(THREE,scene){
   const groups=[];
+  const treeGroups=[];
+  const reedGroups=[];
   // Three overlapping depth bands; distant peaks stay low contrast through haze.
   ridge(THREE,scene,{z:-39,width:78,height:16,color:palette.far[0],seed:2});
   ridge(THREE,scene,{z:-31,width:68,height:12,color:palette.far[1],seed:7});
@@ -105,9 +107,16 @@ export function createPaperWorld(THREE,scene){
     [-30,-13,.9],[-25,-16,.82],[-20,-18,.7],[30,-12,.9],[25,-16,.82],[20,-19,.7],
     [-8,-24,.72],[-3,-26,.62],[5,-25,.68],[10,-23,.72]
   ];
-  treeRows.forEach(([x,z,s],i)=>groups.push(pine(THREE,scene,x,z,s,i%4)));
+  treeRows.forEach(([x,z,s],i)=>{
+    const treeGroup=pine(THREE,scene,x,z,s,i%4);
+    groups.push(treeGroup);
+    treeGroups.push({group:treeGroup,phase:i*0.73,amount:0.006+(i%3)*0.002});
+  });
   // Riverbank paper reeds and small stone bars.
-  [[-17,5,1],[-13,3,-1],[-8,5,1],[4,2,-1],[10,-1,1],[17,-3,-1]].forEach(v=>paperReeds(THREE,scene,...v));
+  [[-17,5,1],[-13,3,-1],[-8,5,1],[4,2,-1],[10,-1,1],[17,-3,-1]].forEach(v=>{
+    const reeds=paperReeds(THREE,scene,...v);
+    reedGroups.push({group:reeds,phase:reedGroups.length*1.4,side:v[2]});
+  });
   // A distant folded-cardboard arch/bridge gives the river a readable crossing.
   const bridge=new THREE.Group();
   const deck=new THREE.Mesh(new THREE.BoxGeometry(7,.28,1.15),material(THREE,"#c8a978"));
@@ -121,8 +130,11 @@ export function createPaperWorld(THREE,scene){
   bridge.position.set(2,.05,-9); bridge.rotation.y=-.16; scene.add(bridge); groups.push(bridge);
   return {
     update(time){
-      groups.forEach((g,i)=>{
-        if(i>=treeRows.length && i<treeRows.length+8) g.rotation.z=Math.sin(time*.55+i)*.008;
+      treeGroups.forEach(({group,phase,amount})=>{
+        group.rotation.z=Math.sin(time*.55+phase)*amount;
+      });
+      reedGroups.forEach(({group,phase,side})=>{
+        group.rotation.z=side*(0.018+Math.sin(time*1.15+phase)*0.022);
       });
     }
   };
